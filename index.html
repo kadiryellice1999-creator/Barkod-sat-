@@ -119,4 +119,74 @@ function restoreBackup(e){let f=e.target.files[0];if(!f)return;let r=new FileRea
 saleSearch.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();addBySearch()}})
 if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
 refresh();
-</script></body></html>
+</script><!-- KAMERA ILE BARKOD OKUMA -->
+<div id="kamera-paneli" style="display:none;padding:15px;background:#fff;border:1px solid #ddd;border-radius:10px;margin:10px 0">
+  <h3>📷 Barkod Tara</h3>
+  <div id="kamera-goruntu" style="width:100%"></div>
+  <button onclick="kamerayiKapat()">Kamerayı Kapat</button>
+</div>
+
+<button onclick="kamerayiAc()" style="background:#2563eb;color:white;padding:14px;border:0;border-radius:10px;width:100%;font-size:16px;margin:10px 0">
+  📷 Kameradan Barkod Oku
+</button>
+
+<script src="https://unpkg.com/html5-qrcode"></script>
+<script>
+let barkodOkuyucu = null;
+let kameraCalisiyor = false;
+
+async function kamerayiAc() {
+  const panel = document.getElementById("kamera-paneli");
+  panel.style.display = "block";
+
+  try {
+    if (!barkodOkuyucu) {
+      barkodOkuyucu = new Html5Qrcode("kamera-goruntu");
+    }
+
+    await barkodOkuyucu.start(
+      { facingMode: "environment" },
+      {
+        fps: 10,
+        qrbox: { width: 250, height: 120 },
+        formatsToSupport: [
+          Html5QrcodeSupportedFormats.EAN_13,
+          Html5QrcodeSupportedFormats.EAN_8,
+          Html5QrcodeSupportedFormats.CODE_128,
+          Html5QrcodeSupportedFormats.CODE_39,
+          Html5QrcodeSupportedFormats.UPC_A,
+          Html5QrcodeSupportedFormats.UPC_E
+        ]
+      },
+      async function(barkod) {
+        document.getElementById("kamera-paneli").style.display = "none";
+        await kamerayiKapat();
+
+        if (typeof saleSearch !== "undefined") {
+          saleSearch.value = barkod;
+        }
+
+        if (typeof addBySearch === "function") {
+          addBySearch();
+        } else {
+          alert("Okunan barkod: " + barkod);
+        }
+      }
+    );
+
+    kameraCalisiyor = true;
+  } catch (hata) {
+    alert("Kamera açılamadı. Safari kamera iznini kontrol et: " + hata);
+  }
+}
+
+async function kamerayiKapat() {
+  if (barkodOkuyucu && kameraCalisiyor) {
+    await barkodOkuyucu.stop();
+    kameraCalisiyor = false;
+  }
+
+  document.getElementById("kamera-paneli").style.display = "none";
+}
+</script>
+</body></html>
