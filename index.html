@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#153d70"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.json">
+<title>Heybetlioğlu Mobil Satış</title>
+<style>
+:root{--blue:#153d70;--bg:#f3f5f8;--ink:#172033;--muted:#64748b;--line:#e2e8f0;--green:#16834a;--red:#c0392b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding-bottom:86px}
+header{background:var(--blue);color:white;padding:18px 16px 16px;position:sticky;top:0;z-index:3}
+.brand{font-weight:800;letter-spacing:.5px;font-size:19px}.sub{font-size:11px;opacity:.8;margin-top:3px}
+main{max-width:680px;margin:auto;padding:14px}
+nav{position:fixed;bottom:0;left:0;right:0;background:white;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding:7px 4px calc(7px + env(safe-area-inset-bottom));z-index:5}
+nav button{border:0;background:white;color:var(--muted);font-size:11px;padding:6px 2px}nav button b{display:block;font-size:20px;margin-bottom:2px}nav button.active{color:var(--blue);font-weight:700}
+.card{background:white;border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 1px 2px #0b1b2b08}
+h2{font-size:18px;margin:2px 0 12px}h3{font-size:15px;margin:0 0 8px}
+.row{display:flex;gap:8px;align-items:center}.between{justify-content:space-between}.grow{flex:1;min-width:0}
+input,select{width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:10px;font-size:16px;background:white;color:var(--ink);margin:5px 0 10px}
+label{font-size:12px;color:var(--muted);font-weight:650}
+button{cursor:pointer}.btn{border:0;border-radius:10px;padding:12px 14px;background:var(--blue);color:white;font-weight:700;font-size:14px}.btn.secondary{background:#e8eef6;color:var(--blue)}.btn.green{background:var(--green)}.btn.red{background:#feeceb;color:var(--red)}.btn.small{padding:8px 10px;font-size:12px}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:9px}.metric{background:#f7f9fc;border-radius:10px;padding:12px}.metric small{display:block;color:var(--muted)}.metric strong{font-size:20px;display:block;margin-top:4px}
+.item{display:flex;gap:10px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line)}.item:last-child{border:0}.muted{color:var(--muted);font-size:12px}.price{font-weight:800;white-space:nowrap}
+.pill{font-size:11px;border-radius:20px;background:#eaf1fb;color:var(--blue);padding:4px 8px}
+.hide{display:none!important}.empty{text-align:center;color:var(--muted);padding:24px 8px}
+.total{font-size:23px;font-weight:850}.right{text-align:right}.danger{color:var(--red)}
+#toast{position:fixed;bottom:82px;left:50%;transform:translateX(-50%);background:#172033;color:white;padding:10px 15px;border-radius:20px;display:none;z-index:9;font-size:13px;max-width:90%}
+@media(min-width:600px){main{padding:22px}.grid{grid-template-columns:repeat(4,1fr)}}
+@media print{header,nav,.noprint{display:none!important}body{background:white;padding:0}main{padding:0}.card{border:0;box-shadow:none}}
+</style></head>
+<body>
+<header><div class="brand">HEYBETLİOĞLU</div><div class="sub">YAPI MALZEMELERİ • MOBİL SATIŞ</div></header>
+<main>
+<section id="home">
+ <div class="grid">
+  <div class="metric"><small>Bugünkü ciro</small><strong id="todayRevenue">₺0,00</strong></div>
+  <div class="metric"><small>Bugünkü satış</small><strong id="todayCount">0</strong></div>
+  <div class="metric"><small>Ürün çeşidi</small><strong id="productCount">0</strong></div>
+  <div class="metric"><small>Stokta azalan</small><strong id="lowCount">0</strong></div>
+ </div>
+ <div class="card" style="margin-top:12px"><h2>Hızlı satış</h2>
+  <label>Barkod veya ürün adı</label><div class="row"><input id="saleSearch" class="grow" placeholder="Barkod okut veya ara..." autocomplete="off"><button class="btn" onclick="addBySearch()">Ekle</button></div>
+  <div id="searchResults"></div>
+  <div id="cartList"></div>
+  <div class="row between" style="margin-top:12px"><b>Toplam</b><span class="total" id="cartTotal">₺0,00</span></div>
+  <label>Ödeme türü</label><select id="payment"><option>Nakit</option><option>Kredi Kartı</option><option>Veresiye</option></select>
+  <button class="btn green" style="width:100%" onclick="completeSale()">SATIŞI TAMAMLA</button>
+ </div>
+ <div class="card"><h3>Son satışlar</h3><div id="recentSales" class="muted">Henüz satış yok.</div></div>
+</section>
+<section id="products" class="hide">
+ <div class="card"><h2>Ürün ekle / düzenle</h2>
+  <input id="editId" type="hidden">
+  <label>Ürün adı</label><input id="pName" placeholder="Örn. 1/2 küresel vana">
+  <label>Barkod</label><input id="pBarcode" placeholder="Barkod numarası">
+  <label>Alış fiyatı (₺)</label><input id="pCost" type="number" step="0.01" inputmode="decimal" placeholder="0">
+  <label>Satış fiyatı (₺)</label><input id="pPrice" type="number" step="0.01" inputmode="decimal" placeholder="0">
+  <div class="row"><div class="grow"><label>Stok miktarı</label><input id="pStock" type="number" step="0.01" inputmode="decimal" placeholder="0"></div><div class="grow"><label>Minimum stok</label><input id="pMin" type="number" step="1" inputmode="numeric" value="2"></div></div>
+  <button class="btn" style="width:100%" onclick="saveProduct()">ÜRÜNÜ KAYDET</button>
+  <button class="btn secondary" style="width:100%;margin-top:7px" onclick="clearProductForm()">Yeni ürün formu</button>
+ </div>
+ <div class="card"><div class="row between"><h2>Ürünler</h2><span class="pill" id="productsBadge">0 ürün</span></div><input id="productFilter" placeholder="Ürün veya barkod ara..." oninput="renderProducts()"><div id="productList"></div></div>
+</section>
+<section id="reports" class="hide">
+ <div class="card"><h2>Satış raporu</h2><div class="grid">
+ <div class="metric"><small>Toplam ciro</small><strong id="allRevenue">₺0</strong></div><div class="metric"><small>Tahmini brüt kâr</small><strong id="allProfit">₺0</strong></div>
+ </div><div id="salesList" style="margin-top:12px"></div></div>
+ <div class="card"><h2>Veri yedekleme</h2><p class="muted">Ürünlerini ve satışlarını JSON dosyası olarak indir. Telefon değiştirirken bu yedeği kullanabilirsin.</p>
+ <button class="btn" style="width:100%" onclick="backup()">YEDEK İNDİR</button>
+ <label style="display:block;margin-top:14px">Yedekten geri yükle</label><input type="file" id="restoreFile" accept=".json,application/json" onchange="restoreBackup(event)">
+ </div>
+</section>
+<section id="settings" class="hide">
+ <div class="card"><h2>Fiş ve ayarlar</h2>
+ <label>İşletme adı</label><input id="shopName" value="HEYBETLİOĞLU YAPI MALZEMELERİ">
+ <label>Fiş alt yazısı</label><input id="receiptFooter" value="Bizi tercih ettiğiniz için teşekkür ederiz.">
+ <button class="btn" style="width:100%" onclick="saveSettings()">AYARLARI KAYDET</button>
+ <button class="btn secondary" style="width:100%;margin-top:8px" onclick="printLastReceipt()">SON FİŞİ YAZDIR</button>
+ </div>
+ <div class="card"><h3>Önemli bilgiler</h3><p class="muted">Bu ilk mobil prototipte veriler bu telefondaki tarayıcıda saklanır. Tarayıcı verilerini silersen yedek olmadan veriler kaybolabilir. Telefonun kendi yazdırma menüsü/AirPrint destekli yazıcı ile fiş yazdırabilirsin. Bluetooth termal yazıcı uyumluluğu modele göre değişir.</p>
+ <p class="muted">Barkod okutma: Barkod okuyucu klavye gibi bağlanıyorsa barkod alanına okutabilirsin. Kamera ile barkod tarama bu ilk sürümde henüz eklenmemiştir.</p></div>
+</section>
+</main>
+<nav>
+<button class="active" onclick="showTab('home',this)"><b>▣</b>Satış</button>
+<button onclick="showTab('products',this)"><b>▤</b>Ürünler</button>
+<button onclick="showTab('reports',this)"><b>▥</b>Raporlar</button>
+<button onclick="showTab('settings',this)"><b>⚙</b>Ayarlar</button>
+</nav><div id="toast"></div>
+<script>
+const KEY='heybetlioglu_mobile_v1';
+let db=load(), cart=[], lastReceipt=null;
+function load(){try{return JSON.parse(localStorage.getItem(KEY))||{products:[],sales:[],settings:{}}}catch(e){return {products:[],sales:[],settings:{}}}}
+function persist(){localStorage.setItem(KEY,JSON.stringify(db));refresh()}
+function money(n){return new Intl.NumberFormat('tr-TR',{style:'currency',currency:'TRY'}).format(Number(n)||0)}
+function toast(s){let t=document.getElementById('toast');t.textContent=s;t.style.display='block';setTimeout(()=>t.style.display='none',2300)}
+function showTab(id,btn){document.querySelectorAll('main section').forEach(x=>x.classList.add('hide'));document.getElementById(id).classList.remove('hide');document.querySelectorAll('nav button').forEach(x=>x.classList.remove('active'));btn.classList.add('active');refresh()}
+function saveProduct(){let name=pName.value.trim(),barcode=pBarcode.value.trim(),price=+pPrice.value,cost=+pCost.value,stock=+pStock.value,min=+pMin.value;if(!name||!Number.isFinite(price)||price<0){toast('Ürün adı ve geçerli satış fiyatı gir.');return}
+let id=editId.value||String(Date.now());if(barcode&&db.products.some(p=>p.barcode===barcode&&p.id!==id)){toast('Bu barkod başka üründe kayıtlı.');return}
+let old=db.products.find(p=>p.id===id);let p={id,name,barcode,cost,price,stock,min};if(old)Object.assign(old,p);else db.products.push(p);persist();clearProductForm();toast('Ürün kaydedildi.')}
+function clearProductForm(){['editId','pName','pBarcode','pCost','pPrice','pStock'].forEach(id=>document.getElementById(id).value='');pMin.value=2}
+function editProduct(id){let p=db.products.find(x=>x.id===id);if(!p)return;editId.value=p.id;pName.value=p.name;pBarcode.value=p.barcode;pCost.value=p.cost;pPrice.value=p.price;pStock.value=p.stock;pMin.value=p.min;window.scrollTo(0,0)}
+function deleteProduct(id){if(!confirm('Bu ürünü silmek istiyor musun?'))return;db.products=db.products.filter(p=>p.id!==id);persist()}
+function renderProducts(){let q=(productFilter.value||'').toLocaleLowerCase('tr-TR');let a=db.products.filter(p=>(p.name+' '+p.barcode).toLocaleLowerCase('tr-TR').includes(q));productsBadge.textContent=a.length+' ürün';productList.innerHTML=a.length?a.map(p=>`<div class="item"><div class="grow"><b>${esc(p.name)}</b><div class="muted">${esc(p.barcode||'Barkod yok')} • Stok: ${p.stock}</div><div class="muted">Alış ${money(p.cost)} / Satış ${money(p.price)}</div></div><button class="btn secondary small" onclick="editProduct('${p.id}')">Düzenle</button><button class="btn red small" onclick="deleteProduct('${p.id}')">Sil</button></div>`).join(''):'<div class="empty">Ürün bulunamadı.</div>'}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function addBySearch(){let q=saleSearch.value.trim().toLocaleLowerCase('tr-TR');if(!q)return;let p=db.products.find(x=>x.barcode===q)||db.products.find(x=>x.name.toLocaleLowerCase('tr-TR').includes(q));if(!p){searchResults.innerHTML='<div class="muted">Ürün bulunamadı. Önce ürünlere ekle.</div>';return}addCart(p.id);saleSearch.value='';searchResults.innerHTML=''}
+function addCart(id){let p=db.products.find(x=>x.id===id);if(!p)return;let c=cart.find(x=>x.id===id);if(c)c.qty++;else cart.push({id,qty:1});renderCart()}
+function changeQty(id,d){let c=cart.find(x=>x.id===id);if(!c)return;c.qty+=d;if(c.qty<=0)cart=cart.filter(x=>x.id!==id);renderCart()}
+function renderCart(){cartList.innerHTML=cart.length?cart.map(c=>{let p=db.products.find(x=>x.id===c.id);return p?`<div class="item"><div class="grow"><b>${esc(p.name)}</b><div class="muted">${money(p.price)} × ${c.qty}</div></div><button class="btn secondary small" onclick="changeQty('${c.id}',-1)">−</button><b>${c.qty}</b><button class="btn secondary small" onclick="changeQty('${c.id}',1)">+</button></div>`:''}).join(''):'<div class="empty">Sepet boş. Barkod okut veya ürün ara.</div>';cartTotal.textContent=money(cart.reduce((s,c)=>s+(db.products.find(p=>p.id===c.id)?.price||0)*c.qty,0))}
+function completeSale(){if(!cart.length){toast('Sepet boş.');return}for(let c of cart){let p=db.products.find(x=>x.id===c.id);if(!p||p.stock<c.qty){toast((p?.name||'Ürün')+' için stok yetersiz.');return}}
+let items=cart.map(c=>{let p=db.products.find(x=>x.id===c.id);return {id:p.id,name:p.name,barcode:p.barcode,qty:c.qty,price:p.price,cost:p.cost}});let total=items.reduce((s,x)=>s+x.qty*x.price,0);let sale={id:Date.now(),date:new Date().toISOString(),items,total,payment:payment.value};items.forEach(x=>db.products.find(p=>p.id===x.id).stock-=x.qty);db.sales.unshift(sale);lastReceipt=sale;cart=[];persist();renderCart();toast('Satış kaydedildi.');if(confirm('Satış kaydedildi. Fiş yazdırılsın mı?'))printReceipt(sale)}
+function receiptHTML(s){let shop=db.settings.shopName||'HEYBETLİOĞLU YAPI MALZEMELERİ';return `<div style="font:13px monospace;max-width:300px;margin:auto;color:#000"><center><b>${esc(shop)}</b><br>Satış Fişi<br>${new Date(s.date).toLocaleString('tr-TR')}</center><hr>${s.items.map(x=>`${esc(x.name)}<br>${x.qty} x ${money(x.price)} <span style="float:right">${money(x.qty*x.price)}</span>`).join('<br>')}<hr><b>TOPLAM: ${money(s.total)}</b><br>Ödeme: ${esc(s.payment)}<hr><center>${esc(db.settings.footer||'Teşekkür ederiz.')}</center></div>`}
+function printReceipt(s){let w=window.open('','_blank','width=360,height=600');if(!w){toast('Yazdırma penceresi engellendi.');return}w.document.write('<html><head><title>Fiş</title></head><body>'+receiptHTML(s)+'<script>window.onload=()=>window.print()<\/script></body></html>');w.document.close()}
+function printLastReceipt(){if(!lastReceipt){toast('Bu oturumda yazdırılacak son fiş yok.');return}printReceipt(lastReceipt)}
+function refresh(){let today=new Date().toDateString(),ts=db.sales.filter(s=>new Date(s.date).toDateString()===today);todayRevenue.textContent=money(ts.reduce((a,s)=>a+s.total,0));todayCount.textContent=ts.length;productCount.textContent=db.products.length;lowCount.textContent=db.products.filter(p=>p.stock<=p.min).length;renderProducts();renderCart();recentSales.innerHTML=db.sales.slice(0,5).map(s=>`<div class="item"><div class="grow">${new Date(s.date).toLocaleString('tr-TR')}<div class="muted">${s.payment}</div></div><b>${money(s.total)}</b></div>`).join('')||'Henüz satış yok.';allRevenue.textContent=money(db.sales.reduce((a,s)=>a+s.total,0));allProfit.textContent=money(db.sales.reduce((a,s)=>a+s.items.reduce((b,x)=>b+(x.price-x.cost)*x.qty,0),0));salesList.innerHTML=db.sales.map(s=>`<div class="item"><div class="grow"><b>${new Date(s.date).toLocaleString('tr-TR')}</b><div class="muted">${s.items.length} ürün • ${s.payment}</div></div><b>${money(s.total)}</b></div>`).join('')||'<div class="empty">Henüz satış yok.</div>';shopName.value=db.settings.shopName||'HEYBETLİOĞLU YAPI MALZEMELERİ';receiptFooter.value=db.settings.footer||'Bizi tercih ettiğiniz için teşekkür ederiz.'}
+function saveSettings(){db.settings={shopName:shopName.value.trim(),footer:receiptFooter.value.trim()};persist();toast('Ayarlar kaydedildi.')}
+function backup(){let blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='heybetlioglu-yedek-'+new Date().toISOString().slice(0,10)+'.json';a.click();URL.revokeObjectURL(a.href)}
+function restoreBackup(e){let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let x=JSON.parse(r.result);if(!Array.isArray(x.products)||!Array.isArray(x.sales))throw 0;if(confirm('Mevcut ürün ve satış verileri yedekteki verilerle değiştirilecek. Devam edilsin mi?')){db=x;persist();toast('Yedek geri yüklendi.')}}catch(_){toast('Yedek dosyası geçersiz.')}};r.readAsText(f)}
+saleSearch.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();addBySearch()}})
+if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+refresh();
+</script></body></html>
